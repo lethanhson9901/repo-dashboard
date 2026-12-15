@@ -34,29 +34,6 @@ MIN_SCORE = 3
 REQUEST_DELAY = 0.5   # seconds between subreddit requests
 MAX_RETRIES = 3
 
-# Hardcoded from src/data/reddit/community_news/index.json (96 subreddits)
-SUBREDDITS: List[str] = [
-    "agile", "AI_Agents", "AIAssisted", "aipromptprogramming", "Anthropic",
-    "AppBusiness", "ArtificialInteligence", "automation", "aws", "b2bmarketing",
-    "Bard", "Blogging", "Business_Ideas", "ChatGPT", "ChatGPTCoding", "ChatGPTPro",
-    "ChatGPTPromptGenius", "ClaudeAI", "ClaudeAIJailbreak", "ClaudeCode", "CLine",
-    "comfyui", "cursor", "cybersecurity", "CyberSecurityAdvice", "dataengineering",
-    "datascience", "DeepSeek", "devops", "digital_marketing", "Entrepreneur",
-    "EntrepreneurRideAlong", "Entrepreneurship", "ExperiencedDevs", "fintech",
-    "FluxAI", "GeminiAI", "GoogleGeminiAI", "GrowthHacking", "hacking",
-    "Hacking_Tutorials", "hermesagent", "HowToHack", "huggingface", "IndieDev",
-    "indiehackers", "kaggle", "kilocode", "LangChain", "learnmachinelearning",
-    "LLMDevs", "LocalLLaMA", "LocalLLM", "machinelearningnews", "marketing",
-    "Marketresearch", "masterhacker", "mcp", "MistralAI", "mlops", "n8n",
-    "netsec", "notebooklm", "ollama", "openclaw", "opencodeCLI", "opensource",
-    "OpenSourceAI", "perplexity_ai", "ProductHunters", "productivity",
-    "ProductManagement", "programming", "projectmanagement", "PromptEngineering",
-    "PromptSynergy", "Qwen_AI", "Rag", "rss", "SaaS", "selfhosted", "SideProject",
-    "singularity", "softwarearchitecture", "sre", "StableDiffusion", "startup",
-    "Startup_Ideas", "startups", "technology", "tryhackme", "unsloth", "vibecoding",
-    "webdev", "webscraping", "ycombinator",
-]
-
 # ---------------------------------------------------------------------------
 # Logging
 # ---------------------------------------------------------------------------
@@ -66,6 +43,27 @@ logging.basicConfig(
     handlers=[logging.StreamHandler()],
 )
 logger = logging.getLogger(__name__)
+
+
+def _load_subreddits() -> List[str]:
+    """Read subreddit list from community_news/index.json (source of truth).
+    Falls back to an empty list — if the file is missing the script will exit
+    early via the all-failed guard in main()."""
+    index_file = OUTPUT_DIR / "community_news" / "index.json"
+    if index_file.exists():
+        try:
+            data = json.loads(index_file.read_text(encoding="utf-8"))
+            names = [e["subreddit"] for e in data.get("items", []) if e.get("subreddit")]
+            if names:
+                logger.info(f"Loaded {len(names)} subreddits from {index_file}")
+                return names
+        except Exception as exc:
+            logger.warning(f"Could not read {index_file}: {exc}")
+    logger.warning(f"{index_file} not found or empty — no subreddits to fetch")
+    return []
+
+
+SUBREDDITS: List[str] = _load_subreddits()
 
 
 # ---------------------------------------------------------------------------
